@@ -1,0 +1,56 @@
+version: "3.9"
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: playschool-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: playschool
+      POSTGRES_USER: playschool_user
+      POSTGRES_PASSWORD: playschool_pass
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - playschool-net
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: playschool-backend
+    restart: unless-stopped
+    depends_on:
+      - db
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: postgres://playschool_user:playschool_pass@db:5432/playschool
+      PORT: 3000
+      JWT_SECRET: supersecretjwt
+    ports:
+      - "3000:3000"
+    networks:
+      - playschool-net
+
+  frontend-admin:
+    build:
+      context: ./frontend-admin
+      dockerfile: Dockerfile
+    container_name: playschool-frontend-admin
+    restart: unless-stopped
+    depends_on:
+      - backend
+    environment:
+      VITE_API_BASE_URL: http://localhost:3000/api
+    ports:
+      - "5173:5173"
+    networks:
+      - playschool-net
+
+networks:
+  playschool-net:
+
+volumes:
+  pgdata:

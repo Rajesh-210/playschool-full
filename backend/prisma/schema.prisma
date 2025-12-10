@@ -1,0 +1,57 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id        String    @id @default(uuid())
+  email     String    @unique
+  password  String
+  name      String
+  role      UserRole
+  students  Student[] @relation("ParentStudents")
+  createdAt DateTime  @default(now())
+}
+
+model Student {
+  id         String       @id @default(uuid())
+  firstName  String
+  lastName   String
+  dob        DateTime
+  parent     User?        @relation("ParentStudents", fields: [parentId], references: [id])
+  parentId   String?
+  attendance Attendance[]
+  reports    Report[]
+  createdAt  DateTime     @default(now())
+}
+
+model Attendance {
+  id        String   @id @default(uuid())
+  student   Student  @relation(fields: [studentId], references: [id])
+  studentId String
+  checkIn   DateTime?
+  checkOut  DateTime?
+  method    String
+  createdAt DateTime @default(now())
+}
+
+model Report {
+  id        String   @id @default(uuid())
+  student   Student  @relation(fields: [studentId], references: [id])
+  studentId String
+  date      DateTime
+  mood      String
+  notes     String?
+  photos    String[]
+  createdAt DateTime @default(now())
+}
+
+enum UserRole {
+  ADMIN
+  TEACHER
+  PARENT
+}
